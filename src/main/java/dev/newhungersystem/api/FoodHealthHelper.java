@@ -267,6 +267,9 @@ public final class FoodHealthHelper {
             if (sat <= 0.0F) {
                 fastWait = Integer.MAX_VALUE;   // 快轨燃料耗尽后不会再启动 (模拟中饱和度只减不增)
             }
+            if (hunger - 1.0F < threshold) {
+                slowWait = Integer.MAX_VALUE;   // 慢轨会跌破门槛 → 不再贪这一次 (镜像 FoodDataMixin)
+            }
             // 取下一个到点的事件 (快轨/慢轨按各自节拍交替)
             boolean fast = fastWait <= slowWait;
             if (fast) {

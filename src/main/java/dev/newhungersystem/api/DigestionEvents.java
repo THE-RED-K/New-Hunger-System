@@ -400,13 +400,17 @@ public final class DigestionEvents {
                 }
             }
 
-            // 再转消化值 -> 饥饿值 (饥饿值是整数, 用进位缓存攒整点; 饥饿值满时暂停消耗)
-            if (data.getFoodLevel() < StatFactors.maxHunger() && digestion.getDigestion() > 0.0F) {
-                // 容量 = min(饥饿值还能装多少, 不能把上层消化饱和度压掉的部分);
+            // 再转消化值 -> 饥饿值 (饥饿值是整数, 用进位缓存攒整点; 饥饿值满时暂停消耗)。
+            // 只在「消化值 - 1 > 消化饱和度」时才转: 至少保留 1 点层级差, 避免消化饱和度追平/
+            // 反超消化值 (边界 clamp 会让两者相等, HUD 上看起来像多出 1 点)。
+            if (data.getFoodLevel() < StatFactors.maxHunger()
+                    && digestion.getDigestion() - 1.0F > digestion.getDigestionSaturation()) {
+                // 容量 = min(饥饿值还能装多少, 不能把上层消化饱和度压掉的部分, 且保留 1 点层级差);
                 // 有了这个上限, 进位缓存就不会超出 [0,1] 被截断 —— 瞬间消化的"立即消化"也不会浪费
                 float hungerRoom = Math.max(0.0F, StatFactors.maxHunger() - data.getFoodLevel()
                         - digestion.getFoodCarry());
-                float layerRoom = Math.max(0.0F, digestion.getDigestion() - digestion.getDigestionSaturation());
+                float layerRoom = Math.max(0.0F,
+                        digestion.getDigestion() - digestion.getDigestionSaturation() - 1.0F);
                 float capacity = Math.min(hungerRoom, layerRoom);
                 float transfer = Math.min(Math.min(digestion.getDigestion(), overloadRate), capacity);
                 DigestionConversionEvent conv = new DigestionConversionEvent(player, digestion,

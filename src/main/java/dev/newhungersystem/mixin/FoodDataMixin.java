@@ -106,8 +106,12 @@ public abstract class FoodDataMixin {
         boolean regen = player.level().getGameRules().getBoolean(GameRules.RULE_NATURAL_REGENERATION);
         boolean hurt = player.isHurt();
         float healCost = HungerConfig.regenExhaustionPerHealth();
+        float regenThreshold = StatFactors.maxHunger() * HungerConfig.slowRegenHungerRatio();
         // 共同钳制: 两轨共用同一个饥饿值门槛 (默认 60%)。低于门槛时即使饱和度充足也不回血。
-        boolean hungerOk = this.foodLevel >= StatFactors.maxHunger() * HungerConfig.slowRegenHungerRatio();
+        boolean hungerOk = this.foodLevel >= regenThreshold;
+        // 慢轨专用门槛: 慢轨回血最终会扣饥饿值, 若这次回血后跌破门槛, 回血会长期停摆等消化值补充。
+        // 宁可少这一次回血, 也要保证结果不低于门槛。
+        boolean slowHungerOk = this.foodLevel - 1 >= regenThreshold;
 
         // ---- 快轨: 饱和度驱动 (与慢轨并行, 使用独立计时器; 燃料只用饱和度) ----
         if (regen && hurt && hungerOk && this.saturationLevel > 0.0F) {
@@ -120,8 +124,8 @@ public abstract class FoodDataMixin {
         }
 
         // ---- 慢轨: 饥饿值驱动 (燃料只用饥饿值, 不吃饱和度) ----
-        // 不再写 saturationLevel <= 0, 饱和度还有时会与快轨同时回血; 门槛与快轨共用 hungerOk。
-        if (regen && hurt && hungerOk) {
+        // 不再写 saturationLevel <= 0, 饱和度还有时会与快轨同时回血。
+        if (regen && hurt && slowHungerOk) {
             if (++this.nhsSlowRegenTimer >= HungerConfig.slowRegenIntervalTicks()) {
                 this.applyRegenHeal(player, healCost, false);
                 this.nhsSlowRegenTimer = 0;
