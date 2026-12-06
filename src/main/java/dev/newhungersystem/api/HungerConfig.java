@@ -23,6 +23,7 @@ import java.util.List;
  * <p>
  * 按用户要求<b>不提供"关闭整个模组"的总开关</b> —— 不想用这个模组的玩家直接删掉即可。
  */
+@SuppressWarnings("unused")
 public final class HungerConfig {
 
     public static final ForgeConfigSpec SPEC;

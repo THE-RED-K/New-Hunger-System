@@ -1,11 +1,6 @@
 package dev.newhungersystem.api;
 
 import dev.newhungersystem.NewHungerSystem;
-import dev.newhungersystem.api.StatFactors;
-import dev.newhungersystem.api.Digestion;
-import dev.newhungersystem.api.DigestionCapability;
-import dev.newhungersystem.api.HungerConfig;
-import dev.newhungersystem.api.ModNetwork;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.util.Mth;

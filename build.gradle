@@ -190,3 +190,12 @@ tasks.withType(JavaCompile).configureEach {
     options.encoding = 'UTF-8'
     options.compilerArgs += ['-Xlint:-removal']
 }
+
+// javadoc 编码：源码全是中文注释, 默认会按平台编码 (GBK) 读, 报
+// "编码 GBK 的不可映射字符"。这里显式指定 UTF-8, 并关闭 doclint
+// (doclint 会对中文注释里的裸 < > & 和跨包 {@link} 报无关错误)。
+tasks.withType(Javadoc).configureEach {
+    options.encoding = 'UTF-8'
+    options.charSet = 'UTF-8'
+    options.addStringOption('Xdoclint:none', '-quiet')
+}

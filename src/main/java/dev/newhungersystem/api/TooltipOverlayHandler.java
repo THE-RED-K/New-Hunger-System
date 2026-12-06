@@ -16,6 +16,7 @@ import net.minecraftforge.client.event.RegisterClientTooltipComponentFactoriesEv
 import net.minecraftforge.client.event.RenderTooltipEvent.GatherComponents;
 import net.minecraftforge.common.MinecraftForge;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
+import org.jetbrains.annotations.NotNull;
 
 /**
  * 物品提示栏 (Tooltip) 食物值渲染, 仿 AppleSkin {@code TooltipOverlayHandler}。
@@ -164,7 +165,7 @@ public class TooltipOverlayHandler {
         }
 
         @Override
-        public int getWidth(Font font) {
+        public int getWidth(@NotNull Font font) {
             int digestionBarsWidth = this.foodTooltip.digestionBars * 9;
             if (this.foodTooltip.digestionBarsText != null) {
                 digestionBarsWidth += font.width(this.foodTooltip.digestionBarsText);
@@ -177,7 +178,7 @@ public class TooltipOverlayHandler {
         }
 
         @Override
-        public void renderImage(Font font, int x, int y, GuiGraphics guiGraphics) {
+        public void renderImage(@NotNull Font font, int x, int y, @NotNull GuiGraphics guiGraphics) {
             ItemStack itemStack = this.foodTooltip.itemStack;
             Minecraft mc = Minecraft.getInstance();
             if (mc.player == null || !shouldShowTooltip(itemStack, mc.player) || mc.screen == null) {

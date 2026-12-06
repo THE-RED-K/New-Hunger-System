@@ -13,6 +13,7 @@ import net.minecraftforge.eventbus.api.Event;
  *
  * @author THEREDK
  */
+@SuppressWarnings("unused")
 @Cancelable
 public class ExhaustionEvent extends Event {
 

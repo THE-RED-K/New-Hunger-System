@@ -11,6 +11,7 @@ import net.minecraftforge.fml.ModList;
  *
  * @author THEREDK
  */
+@SuppressWarnings("unused")
 public final class ModCompat {
 
     public static final String APPLESKIN = "appleskin";

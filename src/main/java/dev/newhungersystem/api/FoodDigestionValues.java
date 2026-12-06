@@ -36,6 +36,7 @@ import java.util.concurrent.ConcurrentHashMap;
  *
  * @author THEREDK
  */
+@SuppressWarnings("unused")
 public final class FoodDigestionValues {
 
     private static final Logger LOGGER = LoggerFactory.getLogger(NewHungerSystem.MOD_ID);

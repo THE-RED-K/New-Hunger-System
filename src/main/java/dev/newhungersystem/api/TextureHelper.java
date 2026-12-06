@@ -3,6 +3,7 @@ package dev.newhungersystem.api;
 import net.minecraft.resources.ResourceLocation;
 
 /** 图标图集稳定入口 (对齐 AppleSkin TextureHelper)。 */
+@SuppressWarnings("unused")
 public final class TextureHelper {
 
     /** 原版 HUD 图标图集 (心形等) */

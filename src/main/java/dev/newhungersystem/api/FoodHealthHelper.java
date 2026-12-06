@@ -23,7 +23,7 @@ import java.util.Vector;
  * 它按"饥饿≥18 才回血、每 6 消耗回 1 血 (原版 healCost)"估算, 而本模组把进食的
  * 原版饥饿收益还原进了消化链 (DigestionEvents.java:@Overwrite), 读原版 hunger 的
  * 估算会显示"不会发生的回血"。本估算改用本模组自己的回血曲线
- * ({@link FoodDataMixin} + {@link StatFactors#foodRegenPercent}):
+ * ({@link dev.newhungersystem.mixin.FoodDataMixin} + {@link StatFactors#foodRegenPercent}):
  * <ol>
  *   <li>食物增益 digest/satGain 连续化等量折算到{@code 最终饥饿值 / 原版饱和度}
  *       (只算"这口食物"的收益, 不带当前消化存量; 转化速率相关的一切被忽略);</li>
@@ -39,6 +39,7 @@ import java.util.Vector;
  * u = 16 + (index*2+i)*9, v = 9 * (hardcore ? 5 : 0), 行高 max(10-(rows-2),3),
  * 顶行锚点 screenHeight - 39 (AppleSkin 亦同, 见 dessen generateHealthBarOffsets)。
  */
+@SuppressWarnings("unused")
 public final class FoodHealthHelper {
 
     /** 原版 HUD 图标图集 (icons.png), 供回血预显的满/半/空心底绘制 */
@@ -227,7 +228,7 @@ public final class FoodHealthHelper {
     }
 
     /**
-     * 1:1 镜像 {@link FoodDataMixin#tick} 的回血分支（双轨独立燃料账本）:
+     * 1:1 镜像 {@link dev.newhungersystem.mixin.FoodDataMixin#tick} 的回血分支（双轨独立燃料账本）:
      * 快轨每 fastRegenIntervalTicks 一次、<b>只烧饱和度</b>; 慢轨每 slowRegenIntervalTicks 一次、
      * <b>只烧饥饿值</b>; 两本账各自累计满 maxExhaustion 扣 1 点对应燃料;
      * 共同钳制: hunger ≥ maxHunger×ratio (默认 0.6), 低于门槛两轨都停;

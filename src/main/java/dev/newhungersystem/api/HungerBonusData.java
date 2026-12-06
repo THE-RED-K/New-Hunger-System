@@ -2,6 +2,7 @@ package dev.newhungersystem.api;
 
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.world.level.saveddata.SavedData;
+import org.jetbrains.annotations.NotNull;
 
 /**
  * 每个存档的「上限加成」持久化数据（{@link SavedData}，落在世界存档
@@ -40,7 +41,7 @@ public class HungerBonusData extends SavedData {
     }
 
     @Override
-    public CompoundTag save(CompoundTag tag) {
+    public @NotNull CompoundTag save(CompoundTag tag) {
         tag.putDouble(KEY_HUNGER, bonusMaxHunger);
         tag.putDouble(KEY_SATURATION, bonusMaxSaturation);
         tag.putDouble(KEY_DIGESTION, bonusMaxDigestion);

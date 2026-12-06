@@ -11,6 +11,7 @@ import net.minecraftforge.eventbus.api.Event;
  *
  * @author THEREDK
  */
+@SuppressWarnings("unused")
 public class DigestionChangedEvent extends Event {
 
     public enum Type {

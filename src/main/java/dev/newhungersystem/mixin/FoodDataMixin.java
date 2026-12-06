@@ -10,6 +10,7 @@ import net.minecraft.world.level.GameRules;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Overwrite;
 import org.spongepowered.asm.mixin.Shadow;
+import org.spongepowered.asm.mixin.Unique;
 
 import static dev.newhungersystem.api.MixinPriorities.TAKE_OVER_FINAL;
 
@@ -34,18 +35,22 @@ public abstract class FoodDataMixin {
     private int lastFoodLevel;
 
     /** 快轨(饱和度驱动)独立计时器 — 与慢轨并行, 互不抢占 */
-    private int nhsFastRegenTimer;
+    @Unique
+    private int newHungerSystem$nhsFastRegenTimer;
     /** 慢轨(饥饿值驱动)独立计时器 — 饱和度 > 0 时同样在跑 */
-    private int nhsSlowRegenTimer;
+    @Unique
+    private int newHungerSystem$nhsSlowRegenTimer;
     /**
      * 快轨回血专属消耗值账本 —— <b>只</b>结算为饱和度消耗。
      * <p>
      * 回血消耗不与原版 {@link #exhaustionLevel} 混用: 共用一本账时, tick 顶部"先饱和后饥饿"
      * 的结算顺序会让慢轨的消耗优先扣饱和度, 与"快轨烧饱和、慢轨烧饥饿"的设计不符。
      */
-    private float nhsFastRegenExhaustion;
+    @Unique
+    private float newHungerSystem$nhsFastRegenExhaustion;
     /** 慢轨回血专属消耗值账本 —— <b>只</b>结算为饥饿值消耗。 */
-    private float nhsSlowRegenExhaustion;
+    @Unique
+    private float newHungerSystem$nhsSlowRegenExhaustion;
 
     /**
      * 重写原版饥饿回血曲线; 全部数值来自 {@link HungerConfig} 的 regen / food 配置组。
@@ -60,7 +65,7 @@ public abstract class FoodDataMixin {
      *       <b>只消耗饥饿值</b>。<b>不要求饱和度耗尽</b>，所以两轨可同时回血。</li>
      * </ul>
      * 两轨各自有独立计时器，任一轨条件不满足就立刻把自己的计时器归零（防止恢复条件时瞬间连发）。
-     * 回血消耗记在两本独立账本里（{@link #nhsFastRegenExhaustion} / {@link #nhsSlowRegenExhaustion}），
+     * 回血消耗记在两本独立账本里（{@link #newHungerSystem$nhsFastRegenExhaustion} / {@link #newHungerSystem$nhsSlowRegenExhaustion}），
      * 与原版活动消耗 {@code exhaustionLevel} 互不相干 —— 不会出现"慢轨的消耗优先扣饱和度"。
      * <p>
      * 单次回血量 = {@code foodRegenPercent(foodLevel)/100}，
@@ -94,12 +99,12 @@ public abstract class FoodDataMixin {
 
         // 回血燃料结算: 两条轨道各烧各的 —— 快轨只扣饱和度, 慢轨只扣饥饿值。
         // 不看另一项燃料是否充足, 所以饱和度充足时慢轨照样消耗饥饿值 (反之亦然)。
-        if (this.nhsFastRegenExhaustion > maxExhaustion) {
-            this.nhsFastRegenExhaustion -= maxExhaustion;
+        if (this.newHungerSystem$nhsFastRegenExhaustion > maxExhaustion) {
+            this.newHungerSystem$nhsFastRegenExhaustion -= maxExhaustion;
             this.saturationLevel = Math.max(0.0F, this.saturationLevel - 1.0F);
         }
-        if (this.nhsSlowRegenExhaustion > maxExhaustion) {
-            this.nhsSlowRegenExhaustion -= maxExhaustion;
+        if (this.newHungerSystem$nhsSlowRegenExhaustion > maxExhaustion) {
+            this.newHungerSystem$nhsSlowRegenExhaustion -= maxExhaustion;
             this.foodLevel = Math.max(0, this.foodLevel - 1);
         }
 
@@ -115,23 +120,23 @@ public abstract class FoodDataMixin {
 
         // ---- 快轨: 饱和度驱动 (与慢轨并行, 使用独立计时器; 燃料只用饱和度) ----
         if (regen && hurt && hungerOk && this.saturationLevel > 0.0F) {
-            if (++this.nhsFastRegenTimer >= HungerConfig.fastRegenIntervalTicks()) {
-                this.applyRegenHeal(player, healCost, true);
-                this.nhsFastRegenTimer = 0;
+            if (++this.newHungerSystem$nhsFastRegenTimer >= HungerConfig.fastRegenIntervalTicks()) {
+                this.newHungerSystem$applyRegenHeal(player, healCost, true);
+                this.newHungerSystem$nhsFastRegenTimer = 0;
             }
         } else {
-            this.nhsFastRegenTimer = 0;
+            this.newHungerSystem$nhsFastRegenTimer = 0;
         }
 
         // ---- 慢轨: 饥饿值驱动 (燃料只用饥饿值, 不吃饱和度) ----
         // 不再写 saturationLevel <= 0, 饱和度还有时会与快轨同时回血。
         if (regen && hurt && slowHungerOk) {
-            if (++this.nhsSlowRegenTimer >= HungerConfig.slowRegenIntervalTicks()) {
-                this.applyRegenHeal(player, healCost, false);
-                this.nhsSlowRegenTimer = 0;
+            if (++this.newHungerSystem$nhsSlowRegenTimer >= HungerConfig.slowRegenIntervalTicks()) {
+                this.newHungerSystem$applyRegenHeal(player, healCost, false);
+                this.newHungerSystem$nhsSlowRegenTimer = 0;
             }
         } else {
-            this.nhsSlowRegenTimer = 0;
+            this.newHungerSystem$nhsSlowRegenTimer = 0;
         }
 
         // ---- 饥饿掉血: 独立第三分支, 不受回血计时器影响 ----
@@ -167,7 +172,8 @@ public abstract class FoodDataMixin {
      *
      * @param fromSaturation true = 快轨（只烧饱和度）, false = 慢轨（只烧饥饿值）
      */
-    private void applyRegenHeal(Player player, float healCost, boolean fromSaturation) {
+    @Unique
+    private void newHungerSystem$applyRegenHeal(Player player, float healCost, boolean fromSaturation) {
         float heal = StatFactors.foodRegenPercent(this.foodLevel) / 100.0F;
         if (!Float.isFinite(heal) || heal <= 0.0F) {
             return;
@@ -178,9 +184,9 @@ public abstract class FoodDataMixin {
         if (actual > 0.0F) {
             float cost = actual * healCost;
             if (fromSaturation) {
-                this.nhsFastRegenExhaustion += cost;
+                this.newHungerSystem$nhsFastRegenExhaustion += cost;
             } else {
-                this.nhsSlowRegenExhaustion += cost;
+                this.newHungerSystem$nhsSlowRegenExhaustion += cost;
             }
         }
     }
@@ -203,7 +209,7 @@ public abstract class FoodDataMixin {
      * 第二参数保持<b>原版语义</b>（saturationModifier，不是绝对饱和增量）：
      * {@code saturation += nutrition × modifier × 2}。这样其它模组/原版路径直接调用
      * {@code FoodData.eat(int,float)} 时得到的饱和换算仍正确；本模组的进食结算
-     * （消化层）不依赖这个公式——{@link DigestionEvents} 会还原快照，蛋糕则由
+     * （消化层）不依赖这个公式——{@link dev.newhungersystem.api.DigestionEvents} 会还原快照，蛋糕则由
      * {@link CakeBlockMixin} 改道。
      *
      * @author THEREDK

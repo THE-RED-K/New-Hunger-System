@@ -22,6 +22,7 @@ import net.minecraftforge.eventbus.api.Event;
  *
  * @author THEREDK
  */
+@SuppressWarnings("unused")
 @Cancelable
 public final class FoodDigestionEvent extends Event {
 

@@ -19,6 +19,7 @@ import net.minecraftforge.eventbus.api.SubscribeEvent;
  *
  * @author THEREDK
  */
+@SuppressWarnings("unused")
 public final class HungerBonusStorage {
 
     private HungerBonusStorage() {

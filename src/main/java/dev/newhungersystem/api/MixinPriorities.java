@@ -35,6 +35,7 @@ package dev.newhungersystem.api;
  *
  * @author THEREDK
  */
+@SuppressWarnings("unused")
 public final class MixinPriorities {
 
     /** 接管型（{@code @Overwrite}）mixin 的基准优先级：低于默认值 1000。 */

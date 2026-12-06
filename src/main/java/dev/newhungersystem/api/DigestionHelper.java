@@ -23,6 +23,7 @@ import java.util.Optional;
  *
  * @author THEREDK
  */
+@SuppressWarnings("unused")
 public final class DigestionHelper {
 
     private DigestionHelper() {

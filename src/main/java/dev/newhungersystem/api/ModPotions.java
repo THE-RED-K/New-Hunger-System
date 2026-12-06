@@ -21,6 +21,7 @@ import net.minecraftforge.registries.RegistryObject;
  *
  * @author THEREDK
  */
+@SuppressWarnings("unused")
 public final class ModPotions {
 
     public static final DeferredRegister<Potion> POTIONS =

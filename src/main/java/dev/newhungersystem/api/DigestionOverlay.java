@@ -262,8 +262,7 @@ public class DigestionOverlay implements IGuiOverlay {
 
     /** 消化值条: 先画空底, 再按数值画半/满 (每格 2 点); 偏移读公共 foodBarOffsets */
     private void drawBar(GuiGraphics graphics, int xRight, int y, float value, int v) {
-        for (int i = 0; i < foodBarOffsets.size(); i++) {
-            IntPoint offset = foodBarOffsets.get(i);
+        for (IntPoint offset : foodBarOffsets) {
             int x = xRight + offset.x;
             int iconY = y + offset.y;
             graphics.blit(TEXTURE, x, iconY, ICON, ICON, U_EMPTY, v, TILE, TILE, TEXTURE_WIDTH, TEXTURE_HEIGHT);

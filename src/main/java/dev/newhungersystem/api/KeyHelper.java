@@ -4,6 +4,7 @@ import com.mojang.blaze3d.platform.InputConstants;
 import net.minecraft.client.Minecraft;
 
 /** Shift / Ctrl 按键查询入口 (对齐 AppleSkin KeyHelper，含 macOS 左右 Command 兼容)。 */
+@SuppressWarnings("unused")
 public final class KeyHelper {
 
     private static final int KEY_LSHIFT = 340;
