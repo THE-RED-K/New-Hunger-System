@@ -11,6 +11,7 @@
     "CakeBlockMixin",
     "PlayerPeacefulMixin",
     "PlayerExhaustionMixin",
+    "PlayerEatMixin",
     "BlockBreakExhaustionMixin"
   ],
   "client": [

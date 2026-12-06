@@ -1,6 +1,7 @@
 package dev.newhungersystem.api;
 
 import dev.newhungersystem.NewHungerSystem;
+import net.minecraft.network.protocol.game.ClientboundSetHealthPacket;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.util.Mth;
@@ -14,6 +15,7 @@ import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.food.FoodData;
 import net.minecraft.world.food.FoodProperties;
+import net.minecraft.world.item.ItemStack;
 import net.minecraftforge.common.ForgeMod;
 import net.minecraftforge.common.MinecraftForge;
 import net.minecraftforge.event.AttachCapabilitiesEvent;
@@ -188,6 +190,7 @@ public final class DigestionEvents {
     public static void onPlayerLoggedIn(PlayerEvent.PlayerLoggedInEvent event) {
         if (event.getEntity() instanceof ServerPlayer player) {
             ModNetwork.syncTo(player);
+            syncFoodToClient(player);
         }
     }
 
@@ -195,14 +198,41 @@ public final class DigestionEvents {
     public static void onPlayerRespawn(PlayerEvent.PlayerRespawnEvent event) {
         if (event.getEntity() instanceof ServerPlayer player) {
             ModNetwork.syncTo(player);
+            syncFoodToClient(player);
         }
     }
 
     @SubscribeEvent
     public static void onPlayerChangedDimension(PlayerEvent.PlayerChangedDimensionEvent event) {
         if (event.getEntity() instanceof ServerPlayer player) {
+            // ModNetwork.syncTo 只带消化数据, 不带饥饿值/饱和度; 跨维度后 ServerPlayer 是新建的,
+            // 客户端也重建了 LocalPlayer, 饥饿条可能停在旧值上, 这里补一次原版血量包。
             ModNetwork.syncTo(player);
+            syncFoodToClient(player);
         }
+    }
+
+    /**
+     * 把服务端权威的饥饿值/饱和度立即推给客户端。
+     * <p>
+     * <b>为什么必须显式发</b>：进食时客户端 {@code LocalPlayer} 会照常跑一遍
+     * {@code completeUsingItem → Player.eat → FoodData.eat}，本地把饥饿条加上 +nutrition；
+     * 而服务端在 {@link #onUseItemFinish} 里已把数值还原成进食前快照，服务端"看起来什么都没变"，
+     * 原版就不会发 {@code ClientboundSetHealthPacket}。结果客户端的预测值会一直挂在饥饿条上，
+     * 直到下一次真实数值变化才被覆盖 —— 表现就是"吃东西先加饥饿值，过一会自己退回去"。
+     * <p>
+     * 登录 / 复活 / 跨维度同理：这些时点 {@link ModNetwork#syncTo} 只同步消化数据，
+     * 饥饿值不在包内，必须补一次原版包，客户端四项数值才会立刻对齐服务端。
+     *
+     * @param player 目标玩家（必须已在服务端，且连接可用）
+     */
+    private static void syncFoodToClient(ServerPlayer player) {
+        if (player.connection == null) {
+            return;
+        }
+        FoodData food = player.getFoodData();
+        player.connection.send(new ClientboundSetHealthPacket(
+                player.getHealth(), food.getFoodLevel(), food.getSaturationLevel()));
     }
 
     // ---------------------------------------------------------------- 进食拦截
@@ -238,9 +268,30 @@ public final class DigestionEvents {
         }
         data.setFoodLevel((int) snapshot[0]);                 // 还原原版直接加的饥饿值
         data.setSaturation(snapshot[1]);                      // 还原原版直接加的饱和度
-        // 修复: 饥饿值已满时原版 eat 不产生增量 (旧逻辑据此提前 return 导致吃食物不加消化值)。
-        // 改为直接取食物营养值, 只要消化值/消化饱和度还有空间就照常等量增加。
-        FoodProperties food = event.getItem().getItem().getFoodProperties(event.getItem(), player);
+        settleEat(player, event.getItem(),
+                event.getItem().getItem().getFoodProperties(event.getItem(), player));
+    }
+
+    /** 该玩家是否还有未结算的进食快照 (UseItem.Start 已登记, 等着 Finish 结算) */
+    public static boolean hasEatSnapshot(ServerPlayer player) {
+        return EAT_SNAPSHOTS.containsKey(player.getUUID());
+    }
+
+    /**
+     * 进食结算: 把这次吃下的食物换算进消化层。
+     * <p>
+     * <b>两条路径共用</b>：
+     * <ol>
+     *   <li>正常进食 —— {@link #onUseItemFinish} 还原快照后调用;</li>
+     *   <li>绕过 {@code UseItemEvent} 的进食 —— 其它模组的自动进食/直接调 {@code Player#eat},
+     *       由 {@code PlayerEatMixin} 在 {@code eat} 返回时还原快照并调用。</li>
+     * </ol>
+     * 本方法只负责"食物 → 消化层", 饥饿值/饱和度的还原由调用方先行完成。
+     *
+     * @param item 这次吃下的物品 (用于解析覆盖值与广播事件)
+     * @param food 已解析好的食物属性, 为 null 时直接返回
+     */
+    public static void settleEat(ServerPlayer player, ItemStack item, FoodProperties food) {
         if (food == null) {
             return;
         }
@@ -248,13 +299,15 @@ public final class DigestionEvents {
         if (digestion == null) {
             return;
         }
+        // 修复: 饥饿值已满时原版 eat 不产生增量 (旧逻辑据此提前 return 导致吃食物不加消化值)。
+        // 改为直接取食物营养值, 只要消化值/消化饱和度还有空间就照常等量增加。
         // 解析阶段已广播 FoodDigestionValueEvent, HUD/tooltip/进食共用同一结果;
         // 之后仍广播 FoodDigestionEvent, 监听器可继续改写/取消本次进食结算。
-        FoodValues defaults = DigestionHelper.defaultFoodValues(player, event.getItem(), food);
+        FoodValues defaults = DigestionHelper.defaultFoodValues(player, item, food);
         float gain = defaults.digestion;
         // 消化饱和度沿用原版 FoodData.eat() 的换算: saturation += nutrition × satMod × 2
         float defaultSatGain = defaults.digestionSaturation;
-        FoodDigestionEvent foodEvent = new FoodDigestionEvent(player, event.getItem(), food, gain, defaultSatGain);
+        FoodDigestionEvent foodEvent = new FoodDigestionEvent(player, item, food, gain, defaultSatGain);
         boolean cancelled = MinecraftForge.EVENT_BUS.post(foodEvent);
         if (!cancelled) {
             float digestionGain = Math.max(0.0F, foodEvent.getDigestion());
@@ -268,6 +321,9 @@ public final class DigestionEvents {
         }
         updateStats(player, digestion);
         ModNetwork.syncTo(player);
+        // 客户端在 completeUsingItem 时已经本地预测了 +nutrition, 而这里已把服务端值还原,
+        // 必须显式把权威值推回去, 否则饥饿条会一直挂着预测值直到下次真实变化
+        syncFoodToClient(player);
     }
 
     @SubscribeEvent
