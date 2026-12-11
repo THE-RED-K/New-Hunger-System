@@ -1,12 +1,15 @@
 package dev.newhungersystem.mixin;
 
 import dev.newhungersystem.api.HungerConfig;
+import dev.newhungersystem.api.PhysiologicalHealEvent;
+import dev.newhungersystem.api.PhysiologicalHealPostEvent;
 import dev.newhungersystem.api.StarvationDamageEvent;
 import dev.newhungersystem.api.StatFactors;
 import net.minecraft.world.Difficulty;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.food.FoodData;
 import net.minecraft.world.level.GameRules;
+import net.minecraftforge.common.MinecraftForge;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Overwrite;
 import org.spongepowered.asm.mixin.Shadow;
@@ -178,6 +181,20 @@ public abstract class FoodDataMixin {
         if (!Float.isFinite(heal) || heal <= 0.0F) {
             return;
         }
+        PhysiologicalHealEvent.Source source = fromSaturation
+                ? PhysiologicalHealEvent.Source.SATURATION
+                : PhysiologicalHealEvent.Source.HUNGER;
+
+        // 回血前: 允许其它模组改量或直接取消本次回血 (取消则不回血、也不扣燃料)
+        PhysiologicalHealEvent pre = new PhysiologicalHealEvent(player, source, heal);
+        if (MinecraftForge.EVENT_BUS.post(pre)) {
+            return;
+        }
+        heal = pre.getAmount();
+        if (!Float.isFinite(heal) || heal <= 0.0F) {
+            return;   // 监听器把量改成非法值: 等同取消本次回血
+        }
+
         float before = player.getHealth();
         player.heal(heal);
         float actual = player.getHealth() - before;
@@ -188,6 +205,9 @@ public abstract class FoodDataMixin {
             } else {
                 this.newHungerSystem$nhsSlowRegenExhaustion += cost;
             }
+            // 回血后: 携带真实回血量, 供其它模组判断来源并决定是否给加成。
+            // 用独立事件而不是 LivingHealEvent + 标记, 避免嵌套治疗被误判 (且此时已无法撤销)。
+            MinecraftForge.EVENT_BUS.post(new PhysiologicalHealPostEvent(player, source, heal, actual));
         }
     }
 

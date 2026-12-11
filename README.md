@@ -100,6 +100,7 @@
 | 自定义属性 | `new_hunger_system:hunger_efficiency`、`new_hunger_system:digestion_efficiency`（速度类）、`new_hunger_system:digestion_attack_efficiency`（攻击力）（默认 1.0，可被任何模组加修饰器，直接决定攻击/攻速/移速/挖掘/游泳的惩罚强度；消化侧两项受硬上限钳制） |
 | 数据门面 | `DigestionHelper`：`get / optional / set / add / addDigestion / addDigestionSaturation / reset / resetToStart / registerFoodValue` |
 | 上限 API | `HungerConfig.addMaxHunger / addMaxSaturation / addMaxDigestion / addMaxDigestionSaturation`（运行期调用会持久化进当前存档） |
+| 回血事件 | `PhysiologicalHealEvent`（**回血前**，可取消、可 `setAmount` 改量）+ `PhysiologicalHealPostEvent`（**回血后**，`getHealedAmount()` 真实回血量 / `getRequestedAmount()`）；两者都带 `getSource()`（`SATURATION` / `HUNGER`），标签 id 为 `new_hunger_system:physiological_regen`（`PhysiologicalHeal.TAG`） |
 | 数据驱动 | 配置 `[food] digestionOverrides`（`"modid:item=value"`）+ 代码登记 `registerFoodValue`，优先级：配置 > 代码 > 内置公式 |
 
 **对外 Forge 事件**
@@ -110,6 +111,8 @@
 | `DigestionConversionEvent` | 每 0.5s，消化→饥饿 / 消化饱和→饱和各一次 | 改本次转化量（会被 clamp 到拥有量与可用空间），或跳过本次 |
 | `DigestionVomitEvent` | 达到呕吐阈值、清空之前 | 取消呕吐，或改反胃时长/等级 |
 | `DigestionOverflowEvent` | 写入超过上限时 | 读取溢出量并可标记已处理（内置缓存就是这么实现的消费者） |
+| `PhysiologicalHealEvent` | 饥饿值/饱和度回血**之前** | 改回血量（`setAmount`）或取消本次回血（取消则不扣燃料） |
+| `PhysiologicalHealPostEvent` | 回血实际生效后 | 读取真实回血量与来源轨道，用于加成或统计 |
 
 ### 药水效果
 
