@@ -107,6 +107,9 @@ public final class HungerConfig {
 
     public static final ForgeConfigSpec.BooleanValue ALWAYS_EDIBLE;
     public static final ForgeConfigSpec.BooleanValue REDIRECT_MOB_EFFECTS;
+    public static final ForgeConfigSpec.BooleanValue MOB_EFFECT_FALLBACK_TO_VANILLA;
+    public static final ForgeConfigSpec.BooleanValue NAUSEA_RATE_MODIFIER;
+    public static final ForgeConfigSpec.DoubleValue NAUSEA_RATE_PER_LEVEL;
     public static final ForgeConfigSpec.DoubleValue MAX_EXHAUSTION;
     public static final ForgeConfigSpec.DoubleValue HUNGER_EFFECT_EXHAUSTION_PER_TICK;
     /** 全局倍率: 食物 nutrition -> 消化值 的缩放系数 (1.0 = 原始 1:1) */
@@ -336,6 +339,23 @@ public final class HungerConfig {
                 .comment("If true, vanilla Saturation/Hunger effects apply to digestion value/saturation instead of food data.",
                         "Default true.")
                 .define("redirectMobEffects", true);
+        MOB_EFFECT_FALLBACK_TO_VANILLA = builder
+                .comment("If true, the vanilla Saturation/Hunger effects fall back to vanilla food data when the",
+                        "digestion layer cannot absorb any more of them:",
+                        "  Saturation - digestion value AND digestion saturation are both at their cap;",
+                        "  Hunger     - digestion value AND digestion saturation are both zero.",
+                        "This mirrors vanilla behaviour instead of silently wasting the effect. Default false.")
+                .define("mobEffectFallbackToVanilla", false);
+        NAUSEA_RATE_MODIFIER = builder
+                .comment("If true, digestive_aid / indigestion also change how fast the Nausea (Confusion)",
+                        "effect counts down: +nauseaRatePerLevel per digestive_aid level,",
+                        "-nauseaRatePerLevel per indigestion level (equal levels cancel out).",
+                        "Only the count-down RATE is altered, never the stored duration, so removing the",
+                        "effect immediately restores the vanilla rate. Default true.")
+                .define("nauseaRateModifier", true);
+        NAUSEA_RATE_PER_LEVEL = builder
+                .comment("Rate change per level used by nauseaRateModifier. 0.10 = +10% / -10%. Default 0.10.")
+                .defineInRange("nauseaRatePerLevel", 0.1D, 0.0D, 10.0D);
         MAX_EXHAUSTION = builder
                 .comment("Exhaustion needed to consume 1 saturation point (vanilla 4.0). Also the HUD exhaustion bar maximum.")
                 .defineInRange("maxExhaustion", 4.0D, 0.1D, 100.0D);
@@ -693,6 +713,18 @@ public final class HungerConfig {
 
     public static boolean redirectMobEffects() {
         return flag(REDIRECT_MOB_EFFECTS, true);
+    }
+
+    public static boolean mobEffectFallbackToVanilla() {
+        return flag(MOB_EFFECT_FALLBACK_TO_VANILLA, false);
+    }
+
+    public static boolean nauseaRateModifier() {
+        return flag(NAUSEA_RATE_MODIFIER, true);
+    }
+
+    public static float nauseaRatePerLevel() {
+        return dbl(NAUSEA_RATE_PER_LEVEL, 0.1F);
     }
 
     /** 是否禁用和平模式的自动回血/自动补饥饿 (默认 true, 合并自 PeacefulDepletion) */

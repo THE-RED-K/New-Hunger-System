@@ -5,6 +5,7 @@ import net.minecraft.network.protocol.game.ClientboundSetHealthPacket;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.util.Mth;
+import net.minecraft.world.effect.MobEffect;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.Entity;
@@ -21,6 +22,7 @@ import net.minecraftforge.common.MinecraftForge;
 import net.minecraftforge.event.AttachCapabilitiesEvent;
 import net.minecraftforge.event.TickEvent;
 import net.minecraftforge.event.entity.living.LivingEntityUseItemEvent;
+import net.minecraftforge.event.entity.living.MobEffectEvent;
 import net.minecraftforge.event.entity.player.PlayerEvent;
 import net.minecraftforge.event.entity.player.PlayerEvent.BreakSpeed;
 import net.minecraftforge.event.entity.player.PlayerWakeUpEvent;
@@ -235,6 +237,30 @@ public final class DigestionEvents {
                 player.getHealth(), food.getFoodLevel(), food.getSaturationLevel()));
     }
 
+    /**
+     * 瞬间消化与反胃互斥：
+     * <ul>
+     *   <li>获得瞬间消化效果的那一刻，立即移除玩家已有的反胃；</li>
+     *   <li>持续期间若又被施加反胃（河豚 / 其它模组 / 本模组呕吐），立即移除。</li>
+     * </ul>
+     * 持续期还有 {@link #onPlayerTick} 每 tick 的兜底清除，避免事件漏发时反胃残留。
+     */
+    @SubscribeEvent
+    public static void onMobEffectAdded(MobEffectEvent.Added event) {
+        if (!(event.getEntity() instanceof ServerPlayer player)) {
+            return;
+        }
+        MobEffect effect = event.getEffectInstance().getEffect();
+        if (effect == ModMobEffects.INSTANT_DIGESTION.get()) {
+            if (player.hasEffect(MobEffects.CONFUSION)) {
+                player.removeEffect(MobEffects.CONFUSION);
+            }
+        } else if (effect == MobEffects.CONFUSION
+                && player.hasEffect(ModMobEffects.INSTANT_DIGESTION.get())) {
+            player.removeEffect(MobEffects.CONFUSION);
+        }
+    }
+
     // ---------------------------------------------------------------- 进食拦截
 
     @SubscribeEvent
@@ -404,6 +430,13 @@ public final class DigestionEvents {
         FoodData data = player.getFoodData();
         boolean sync = false;
 
+        // 瞬间消化期间免疫反胃 (CONFUSION): 每 tick 清一次, 覆盖呕吐/河豚/其它模组施加的来源。
+        // 获得瞬间消化时清除已有反胃由 onMobEffectAdded 处理, 这里是持续期的兜底。
+        if (player.hasEffect(ModMobEffects.INSTANT_DIGESTION.get())
+                && player.hasEffect(MobEffects.CONFUSION)) {
+            player.removeEffect(MobEffects.CONFUSION);
+        }
+
         // 每 0.5s: 转化 / 属性更新 / 呕吐检测 / 消耗值同步
         if (player.tickCount % 10 == 0) {
             // 消耗值同步: 变化 >= 0.01 才计入同步 (仿 AppleSkin SyncHandler)。
@@ -502,7 +535,9 @@ public final class DigestionEvents {
                     digestion.setDigestion(0.0F);
                     digestion.setDigestionSaturation(0.0F);
                     digestion.setFoodCarry(0.0F);
-                    if (vomit.getNauseaDuration() > 0) {
+                    // 瞬间消化期间免疫反胃: 连自己触发的呕吐也不再施加 CONFUSION
+                    if (vomit.getNauseaDuration() > 0
+                            && !player.hasEffect(ModMobEffects.INSTANT_DIGESTION.get())) {
                         player.addEffect(new MobEffectInstance(MobEffects.CONFUSION,
                                 vomit.getNauseaDuration(), vomit.getNauseaAmplifier(),
                                 false, true, true));

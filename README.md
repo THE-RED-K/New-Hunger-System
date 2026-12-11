@@ -120,6 +120,9 @@
 | `indigestion`（消化不良） | 每级 **−20%** 消化速率 | 1:30 |
 
 助消化与消化不良**同级互相抵消**（净倍率 = `1 + 0.2 × (助消化等级 − 消化不良等级)`）。
+另外两者还会影响**反胃（Nausea）的流速**：助消化每级 **+10%**（反胃更快结束），消化不良每级 **−10%**（更持久），
+默认开启（`nauseaRateModifier` / `nauseaRatePerLevel`）。流速只改递减速率、不改时长字段，效果到期即刻恢复原状。
+瞬间消化生效期间**免疫反胃**。
 三种药水目前**没有酿造配方**，由整合包/附属自行接入。
 
 ### 命令
@@ -149,7 +152,7 @@
 | `penalties` | 饥饿惩罚阈值/强度、消化过载起点（默认 66.67%）与呕吐点、疾跑饥饿门槛 |
 | `regen` | 快回/慢回节拍、回血计价、饿死间隔与伤害 |
 | `vomit` | 呕吐阈值（100%）、反胃时长/等级 |
-| `food` | 随时进食、效果重定向、`digestionPerNutrition`、`digestionOverrides` |
+| `food` | 随时进食、效果重定向、**消化层满/空时回退原版**（`mobEffectFallbackToVanilla`，默认 false）、**反胃流速**（`nauseaRateModifier`，默认 true）、`digestionPerNutrition`、`digestionOverrides` |
 | `overflow` | 溢出缓存开关（默认 false）与容量 |
 | `peaceful` | `disablePeacefulAutoRegen`（默认 true）：禁用和平模式自动回血/自动补饥饿，和平模式饥饿照常消耗 |
 | `respawn` | 死亡是否保留饥饿值（`keepHungerOnRespawn`）、死亡是否保留消化值（`keepDigestionOnDeath`，独立开关）、低饥饿死亡复活保底（`starvationRespawnHungerPercent`，默认 30%，0 = 关闭）、四项死亡损失百分比（默认 0 = 关闭） |

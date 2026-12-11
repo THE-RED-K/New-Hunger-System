@@ -67,20 +67,24 @@ public final class ModMobEffects {
      * </ol>
      */
     public static float rateMultiplier(Player player) {
-        float bonus = 0.0F;
-        MobEffectInstance aid = player.getEffect(DIGESTIVE_AID.get());
-        if (aid != null) {
-            bonus += PER_LEVEL_RATE * (aid.getAmplifier() + 1);
-        }
-        MobEffectInstance bad = player.getEffect(INDIGESTION.get());
-        if (bad != null) {
-            bonus -= PER_LEVEL_RATE * (bad.getAmplifier() + 1);
-        }
+        float bonus = PER_LEVEL_RATE * (aidLevel(player) - indigestionLevel(player));
         float multiplier = Math.max(0.0F, 1.0F + bonus);
         if (player.hasEffect(INSTANT_DIGESTION.get())) {
             multiplier *= INSTANT_RATE_MULTIPLIER;
         }
         return multiplier;
+    }
+
+    /** 助消化等级 (效果未生效 = 0; 等级从 1 起算) */
+    public static int aidLevel(Player player) {
+        MobEffectInstance instance = player.getEffect(DIGESTIVE_AID.get());
+        return instance == null ? 0 : instance.getAmplifier() + 1;
+    }
+
+    /** 消化不良等级 (效果未生效 = 0; 等级从 1 起算) */
+    public static int indigestionLevel(Player player) {
+        MobEffectInstance instance = player.getEffect(INDIGESTION.get());
+        return instance == null ? 0 : instance.getAmplifier() + 1;
     }
 
     /** 速率型效果: 只作为等级来源, 逻辑在 {@link DigestionEvents} 的转化里读取 */

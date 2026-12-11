@@ -12,6 +12,7 @@
     "PlayerPeacefulMixin",
     "PlayerExhaustionMixin",
     "PlayerEatMixin",
+    "NauseaRateMixin",
     "BlockBreakExhaustionMixin"
   ],
   "client": [
