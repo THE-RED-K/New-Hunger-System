@@ -62,6 +62,15 @@ public final class MixinPriorities {
     /** 包装型（wrapper）mixin：低于默认值但高于接管档。 */
     public static final int WRAPPER = 750;
 
+    /**
+     * 兼容型注入（后应用）：用于必须排在生态默认 1000 之后的 {@code @Inject} mixin。
+     * <p>
+     * 当前用途：{@code NauseaRateMixin} 要在 New Enchantment System 的
+     * {@code MobEffectRateMixin}（默认 1000，魔法保护作用于所有药水效果）之后再应用，
+     * 让通用的效果流速处理先发生，本模组只在反胃上叠加自己的规则。
+     */
+    public static final int COMPAT_LAST = 2000;
+
     /** 最高优先级（最后应用）：供"必须最后定案"的守卫类使用。 */
     public static final int FINAL = Integer.MAX_VALUE;
 

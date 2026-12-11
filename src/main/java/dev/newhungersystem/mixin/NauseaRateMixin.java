@@ -1,6 +1,7 @@
 package dev.newhungersystem.mixin;
 
 import dev.newhungersystem.api.HungerConfig;
+import dev.newhungersystem.api.MixinPriorities;
 import dev.newhungersystem.api.ModMobEffects;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.effect.MobEffect;
@@ -40,9 +41,16 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
  * {@link #MIN_RATE} 兜底，而不是让反胃变成永不结束；助消化方向同理用
  * {@link #MAX_EXTRA_STEPS_PER_TICK} 限制单 tick 最多跳几次。
  *
+ * <p>
+ * <b>优先级</b>：使用 {@link MixinPriorities#COMPAT_LAST}（2000）而不是默认的 1000，
+ * 让 New Enchantment System 的 {@code MobEffectRateMixin}（默认 1000，魔法保护作用于所有药水效果）
+ * 先注入、本类后注入。Mixin 按优先级升序应用，同级时的先后顺序未定义；错开后至少保证
+ * 两个 HEAD handler 的调用顺序确定。注意这只能消除"顺序不定"，两方都加速时的
+ * pre-decrement 仍会叠加（速率近似相加），并非完全互斥。
+ *
  * @author THEREDK
  */
-@Mixin(MobEffectInstance.class)
+@Mixin(value = MobEffectInstance.class, priority = MixinPriorities.COMPAT_LAST)
 public abstract class NauseaRateMixin {
 
     /** 单 tick 最多额外执行的递减次数，防止配置极端值时单 tick 退化过度 */
